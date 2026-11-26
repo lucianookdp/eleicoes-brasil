@@ -3,6 +3,7 @@
  * `/data` instead of the API. Built with NEXT_PUBLIC_ARCHIVE=1; without it nothing here runs.
  * `scripts/snapshot-archive.ts` writes the files at exactly the paths `archiveFile` returns.
  */
+import type { CityRowDTO, Paginated, SearchHitDTO } from '@eleicoes/election-core';
 import { ApiError } from './api';
 
 export const ARCHIVE = process.env.NEXT_PUBLIC_ARCHIVE === '1';
@@ -13,19 +14,17 @@ const CITY_AREA = /^([a-z]{2})-(\d+)$/;
 
 /** Lowercase, no accents, single spaces: how names are compared in the archive. */
 export function normalize(s: string): string {
-  return s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, ' ');
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
 /** The static file (relative to `/data`) that answers an API path, or null if the archive has none. */
 export function archiveFile(path: string): string | null {
   const [pathname = '', search = ''] = path.split('?');
   const q = new URLSearchParams(search);
-  const parts = pathname.split('/').filter(Boolean).map((p) => p.toLowerCase());
+  const parts = pathname
+    .split('/')
+    .filter(Boolean)
+    .map((p) => p.toLowerCase());
   if (parts[0] !== 'api' || parts[1] !== 'elections') return null;
   if (parts.length === 2) return 'elections.json';
   const [, , id, kind, ...rest] = parts;
@@ -78,6 +77,56 @@ export function archiveFile(path: string): string | null {
   }
 }
 
+const KIND_ORDER: SearchHitDTO['kind'][] = ['state', 'office', 'party', 'city', 'candidate'];
+const KIND_LIMIT: Partial<Record<SearchHitDTO['kind'], number>> = { city: 8, candidate: 8 };
+
+/**
+ * The search box, answered from the index file: names containing the query (accents and case
+ * ignored), those starting with it first, then by kind; the file is already in the API's order
+ * (capitals and bigger cities first).
+ */
+export function searchIndex(index: SearchHitDTO[], q: string): SearchHitDTO[] {
+  const key = normalize(q);
+  if (key.length < 2) return [];
+  const scored = index
+    .map((hit, i) => ({ hit, i, name: normalize(hit.label) }))
+    .filter((x) => x.name.includes(key))
+    .sort(
+      (a, b) =>
+        Number(b.name.startsWith(key)) - Number(a.name.startsWith(key)) ||
+        KIND_ORDER.indexOf(a.hit.kind) - KIND_ORDER.indexOf(b.hit.kind) ||
+        a.i - b.i,
+    );
+  const count = new Map<string, number>();
+  return scored
+    .filter(({ hit }) => {
+      const n = (count.get(hit.kind) ?? 0) + 1;
+      count.set(hit.kind, n);
+      return n <= (KIND_LIMIT[hit.kind] ?? Number.POSITIVE_INFINITY);
+    })
+    .map((x) => x.hit);
+}
+
+/** A state's city list (the whole list is one file), filtered, sorted and paged like the API. */
+export function pageCities(
+  rows: CityRowDTO[],
+  opts: { q?: string; sort: string; page: number; pageSize?: number },
+): Paginated<CityRowDTO> {
+  const pageSize = opts.pageSize ?? 30;
+  const key = opts.q ? normalize(opts.q) : '';
+  let list = rows;
+  if (opts.sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  if (key) {
+    const named = list.map((c) => ({ c, name: normalize(c.name) })).filter((x) => x.name.includes(key));
+    list = [
+      ...named.filter((x) => x.name.startsWith(key)),
+      ...named.filter((x) => !x.name.startsWith(key)),
+    ].map((x) => x.c);
+  }
+  const page = Math.max(1, opts.page);
+  return { items: list.slice((page - 1) * pageSize, page * pageSize), total: list.length, page, pageSize };
+}
+
 const files = new Map<string, Promise<unknown>>();
 
 /** One request per file: a city file answers its detail and every office's results. */
@@ -102,6 +151,15 @@ export async function archiveFetch<T>(path: string): Promise<T> {
   const q = new URLSearchParams(path.split('?')[1] ?? '');
   const pathname = path.split('?')[0] ?? '';
 
+  if (pathname.endsWith('/search')) return searchIndex(data as SearchHitDTO[], q.get('q') ?? '') as T;
+  if (pathname.endsWith('/cities')) {
+    return pageCities(data as CityRowDTO[], {
+      q: q.get('q') ?? undefined,
+      sort: q.get('sort') ?? 'default',
+      page: Number(q.get('page')) || 1,
+      pageSize: Number(q.get('pageSize')) || undefined,
+    }) as T;
+  }
   if (pathname.endsWith('/events')) {
     const limit = Number(q.get('limit'));
     return (limit > 0 ? (data as unknown[]).slice(0, limit) : data) as T;

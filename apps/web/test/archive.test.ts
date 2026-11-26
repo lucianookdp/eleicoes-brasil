@@ -1,5 +1,6 @@
+import type { CityRowDTO, SearchHitDTO } from '@eleicoes/election-core';
 import { describe, expect, it } from 'vitest';
-import { archiveFile, normalize } from '../lib/archive';
+import { archiveFile, normalize, pageCities, searchIndex } from '../lib/archive';
 
 describe('archiveFile (API path → static file)', () => {
   const cases: [string, string | null][] = [
@@ -46,4 +47,65 @@ describe('archiveFile (API path → static file)', () => {
 describe('normalize', () => {
   it('lowercases and drops accents', () => expect(normalize('São PAULO')).toBe('sao paulo'));
   it('trims and squeezes spaces', () => expect(normalize('  Águas   da Prata ')).toBe('aguas da prata'));
+});
+
+const hit = (kind: SearchHitDTO['kind'], label: string): SearchHitDTO => ({
+  kind,
+  label,
+  detail: '',
+  path: '',
+});
+const index: SearchHitDTO[] = [
+  hit('state', 'São Paulo'),
+  hit('city', 'Guarulhos'),
+  hit('city', 'São Paulo'),
+  hit('city', 'Paulo Afonso'),
+  hit('candidate', 'Paulo Silva'),
+  ...Array.from({ length: 20 }, (_, i) => hit('city', `Vila Paulo ${i}`)),
+];
+
+describe('searchIndex', () => {
+  it('ignores accents and case', () => {
+    expect(searchIndex(index, 'sao paulo').map((h) => h.kind)).toEqual(['state', 'city']);
+    expect(searchIndex(index, 'SÃO').map((h) => h.label)).toEqual(['São Paulo', 'São Paulo']);
+  });
+  it('puts names starting with the query first, the state before the city', () => {
+    const labels = searchIndex(index, 'paulo').map((h) => h.label);
+    expect(labels.slice(0, 2)).toEqual(['Paulo Afonso', 'Paulo Silva']);
+    expect(labels.indexOf('São Paulo')).toBeLessThan(labels.lastIndexOf('São Paulo'));
+  });
+  it('shows at most 8 cities', () => {
+    expect(searchIndex(index, 'vila').length).toBe(8);
+  });
+  it('needs 2 characters', () => expect(searchIndex(index, 's')).toEqual([]));
+});
+
+const rows = Array.from(
+  { length: 645 },
+  (_, i) =>
+    ({
+      code: String(i),
+      name: i === 3 ? 'Águas da Prata' : `Cidade ${644 - i}`,
+      isCapital: false,
+    }) as CityRowDTO,
+);
+
+describe('pageCities', () => {
+  it('pages 30 at a time in file order', () => {
+    const last = pageCities(rows, { sort: 'default', page: 22 });
+    expect(last.items.length).toBe(15);
+    expect(last.total).toBe(645);
+    expect(pageCities(rows, { sort: 'default', page: 1 }).items[0]?.code).toBe('0');
+  });
+  it('sorts by name in Portuguese order', () => {
+    expect(pageCities(rows, { sort: 'name', page: 1 }).items[0]?.name).toBe('Águas da Prata');
+  });
+  it('filters by name without accents', () => {
+    const r = pageCities(rows, { q: 'aguas', sort: 'default', page: 1 });
+    expect(r.items.map((c) => c.name)).toEqual(['Águas da Prata']);
+    expect(r.total).toBe(1);
+  });
+  it('treats other sorts as the default', () => {
+    expect(pageCities(rows, { sort: 'turnout', page: 1 }).items[0]?.code).toBe('0');
+  });
 });
