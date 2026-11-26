@@ -39,8 +39,38 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  archive:
+    name: End-to-end (static archive)
+    runs-on: ubuntu-24.04
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @eleicoes/web build
+        env:
+          NEXT_PUBLIC_ARCHIVE: '1'
+      - run: pnpm --filter @eleicoes/web exec playwright install --with-deps chromium
+      - name: Serve the archive
+        run: |
+          npx serve@14 -l 3000 apps/web/out &
+          npx wait-on -t 60000 http://localhost:3000
+      - run: pnpm --filter @eleicoes/web test:archive
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-archive
+          path: apps/web/playwright-report
+
+  # The live-count flows need the demo stack (API, workers, fake TSE). Off while the site is a
+  # static archive (since 26/11/2026); turn back on with the live mode for the next election.
   e2e:
     name: End-to-end (demo election, both rounds)
+    if: false
     runs-on: ubuntu-24.04
     needs: checks
     services:

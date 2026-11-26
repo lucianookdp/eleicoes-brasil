@@ -10,6 +10,10 @@
 Apuração das eleições brasileiras em tempo real, com os dados oficiais do TSE. Rápido no celular,
 neutro e sem previsões.
 
+> **Entre eleições:** o site está no ar como arquivo dos resultados finais de 2026, só com
+> arquivos estáticos (sem API). Volta ao vivo na próxima eleição — ver
+> [docs/deployment.md](docs/deployment.md#arquivo-estático-desde-26112026).
+
 **O que tem**
 
 - Resultado ao vivo, sem recarregar a página: presidente, governadores, senadores e deputados, no
@@ -64,6 +68,9 @@ publicar exige autorização por escrito. Veja [LICENSE](LICENSE).
 
 Brazilian election results in real time, from the official data of the Superior Electoral Court
 (TSE). Fast on phones, neutral, and with no forecasts.
+
+> **Between elections:** the site is a static archive of the final 2026 results (no API). It goes
+> live again for the next election (see docs/deployment.md).
 
 **What it has**
 

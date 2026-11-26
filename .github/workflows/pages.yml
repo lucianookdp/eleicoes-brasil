@@ -19,8 +19,10 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     env:
-      # Public API address and base path; set as repository variables (Settings → Variables).
-      NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+      # Static archive (since 26/11/2026): the site reads apps/web/public/data, no API. For the
+      # next election drop NEXT_PUBLIC_ARCHIVE and bring back NEXT_PUBLIC_API_URL (repository
+      # variable, Settings → Variables). See docs/deployment.md.
+      NEXT_PUBLIC_ARCHIVE: '1'
       NEXT_PUBLIC_BASE_PATH: ${{ vars.NEXT_PUBLIC_BASE_PATH }}
     steps:
       - uses: actions/checkout@v4

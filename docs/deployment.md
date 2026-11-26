@@ -3,10 +3,10 @@
 Um Postgres e três processos: site estático, API e worker. Nada depende de um provedor
 específico.
 
-Em uso hoje: **site** no GitHub Pages (workflow `pages.yml`, variáveis de repositório
-`NEXT_PUBLIC_API_URL` e `NEXT_PUBLIC_BASE_PATH`); **api** (2 instâncias), **worker** (sempre uma
-única instância) e **Postgres** no Railway, cada serviço com o `Dockerfile` da raiz e a variável
-`APP`.
+Hoje (entre eleições): só o **site**, no GitHub Pages, como arquivo estático — ver
+[Arquivo estático](#arquivo-estático-desde-26112026). Na eleição de 2026: **api** (2 instâncias),
+**worker** (uma única instância) e **Postgres** no Railway, cada serviço com o `Dockerfile` da
+raiz e a variável `APP`.
 
 ## Imagens
 
@@ -69,22 +69,45 @@ exportação estática do Next servida por nginx. O worker aplica as migrações
 6. Ensaio completo com dados fictícios: `DEMO_EMBEDDED=true ELECTION_ROUND=demo-2 DEMO_ROUND=2
    DEMO_DURATION_MINUTES=3` no worker local.
 
-## Modo arquivo (entre eleições, desde 05/11/2026)
+## Arquivo estático (desde 26/11/2026)
 
-As eleições de 2026 terminaram; o site fica no ar como arquivo, sem coleta, gastando o mínimo no
-Railway:
+As eleições de 2026 terminaram. O site fica no ar **só no GitHub Pages**, sem API, sem banco e
+sem Railway (o projeto do Railway foi apagado):
 
-- **worker** e **demo** desligados (sem deploy ativo): nada consulta o TSE.
-- **api** com 1 réplica e **Postgres**, os dois com *App Sleeping* (`sleepApplication`): dormem
-  depois de ~10 min sem tráfego e acordam sozinhos na primeira visita (alguns segundos a mais no
-  primeiro carregamento). A API só grava o contador de leitores ao vivo quando há alguém
-  conectado, para conseguir dormir.
-- O workflow `health` roda 1x por dia (cada verificação acorda a API e o banco por alguns minutos).
+- `NEXT_PUBLIC_ARCHIVE=1` no build (`pages.yml`): o site lê os resultados finais de
+  `apps/web/public/data/` (cerca de 130 MB de JSON e fotos, 1º e 2º turno) em vez da API
+  (`apps/web/lib/archive.ts`).
+- Fica: Brasil, estados, exterior, cargos, bancadas, telão, municípios (presidente, governador e
+  senador), páginas de candidatos majoritários e dos deputados eleitos, busca, Transparência.
+- Sai, com a tela "Em manutenção até a próxima eleição": Comparar, Bastidores, Linha do tempo,
+  Polymarket, deputados por município e páginas de candidatos não eleitos.
+- O `health` confere o site uma vez por semana.
 
-Para a próxima eleição: desligar o *App Sleeping* da api e do Postgres, voltar a API para 2
-réplicas, cadastrar a nova rodada em `packages/election-core/src/registry.ts`, configurar o worker
-(`ELECTION_ROUND`, `APP_MODE`) e `railway up --service worker --detach`; trazer de volta as
-verificações frequentes do `health.yml` (histórico do git).
+**Backup do banco** (a única cópia dos dados de 2026): `C:develeicoes-backups` no PC do
+autor — `eleicoes-2026.dump` (`pg_dump -Fc` do Postgres 18) e `eleicoes-2026.sql.gz` (SQL
+puro, restaurável em Postgres 16+). Guardar uma cópia fora do PC.
+
+**Gerar os arquivos de novo** (só se o formato mudar):
+
+```bash
+createdb eleicoes_archive && gunzip -c eleicoes-2026.sql.gz | psql -d eleicoes_archive
+pnpm build
+DATABASE_URL=postgres://…/eleicoes_archive CORS_ORIGINS='*' PORT=4000   API_RATE_LIMIT_PER_MINUTE=10000000 node apps/api/dist/main.js &
+pnpm snapshot:archive        # grava apps/web/public/data e falha acima de 150 MB
+NEXT_PUBLIC_ARCHIVE=1 pnpm --filter @eleicoes/web build && pnpm --filter @eleicoes/web start &
+pnpm --filter @eleicoes/web test:archive
+```
+
+**Para a próxima eleição** (modo ao vivo):
+
+1. Subir Postgres, `api` e `worker` (qualquer provedor; cada um com o `Dockerfile` da raiz e
+   `APP=api|worker`). Restaurar o backup se quiser 2026 junto.
+2. Cadastrar a nova rodada em `packages/election-core/src/registry.ts`; worker com
+   `ELECTION_ROUND` e `APP_MODE=PRODUCTION`.
+3. Em `pages.yml`, tirar `NEXT_PUBLIC_ARCHIVE` e voltar `NEXT_PUBLIC_API_URL` (variável do
+   repositório com o endereço da API).
+4. Em `ci.yml`, tirar o `if: false` do job de E2E da demo; trazer de volta as verificações
+   frequentes do `health.yml` (histórico do git).
 
 ## Plano B (emergências)
 
