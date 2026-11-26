@@ -1,6 +1,6 @@
-import type { CityRowDTO, SearchHitDTO } from '@eleicoes/election-core';
+import type { CityRowDTO, ResultDTO, SearchHitDTO } from '@eleicoes/election-core';
 import { describe, expect, it } from 'vitest';
-import { archiveFile, normalize, pageCities, searchIndex } from '../lib/archive';
+import { archiveFile, hydrateResult, normalize, pageCities, searchIndex } from '../lib/archive';
 
 describe('archiveFile (API path → static file)', () => {
   const cases: [string, string | null][] = [
@@ -17,7 +17,10 @@ describe('archiveFile (API path → static file)', () => {
     ['/api/elections/2026-1/states/sp/cities/71072', '2026-1/cities/sp/71072.json'],
     ['/api/elections/2026-1/states/sp/cities?page=2&sort=name&q=agua', '2026-1/cities/sp.json'],
     ['/api/elections/2026-1/results?area=sp&office=governador', '2026-1/results/sp/governador.json'],
-    ['/api/elections/2026-1/results?area=br&office=presidente&limit=50', '2026-1/results/br/presidente.json'],
+    [
+      '/api/elections/2026-1/results?area=br&office=presidente&limit=50',
+      '2026-1/results/br/presidente.all.json',
+    ],
     ['/api/elections/2026-1/results?area=sp-71072&office=presidente', '2026-1/cities/sp/71072.json'],
     ['/api/elections/2026-1/series?office=presidente&area=br', '2026-1/series/br/presidente.json'],
     ['/api/elections/2026-1/candidates/presidente/13', '2026-1/candidates/presidente/13.json'],
@@ -107,5 +110,56 @@ describe('pageCities', () => {
   });
   it('treats other sorts as the default', () => {
     expect(pageCities(rows, { sort: 'turnout', page: 1 }).items[0]?.code).toBe('0');
+  });
+});
+
+describe('hydrateResult (city files keep only the votes)', () => {
+  const full = {
+    key: '1',
+    number: '13',
+    name: 'LUIZ',
+    ballotName: 'Lula',
+    party: { name: 'PT', number: '13', abbreviation: 'PT' },
+    coalition: 'PT / PV',
+    runningMates: [],
+    color: '#f00',
+    votes: 100,
+    percent: 50,
+    elected: true,
+    status: 'Eleito',
+    voteDestination: 'Válido',
+    deltaVotes: 3,
+    deltaPp: 1,
+  };
+  const base = { candidates: [full] } as unknown as ResultDTO;
+  const slim = {
+    office: { slug: 'presidente' },
+    candidates: [
+      {
+        key: '1',
+        number: '13',
+        votes: 7,
+        percent: 70,
+        elected: null,
+        status: null,
+        voteDestination: 'Válido',
+      },
+    ],
+  } as unknown as ResultDTO;
+  it('takes names, party and coalition from the state or country file, votes from the city', () => {
+    const c = hydrateResult(slim, base).candidates[0]!;
+    expect(c).toMatchObject({
+      ballotName: 'Lula',
+      coalition: 'PT / PV',
+      color: '#f00',
+      votes: 7,
+      percent: 70,
+    });
+    expect(c.deltaVotes).toBe(0);
+    expect(c.elected).toBe(null);
+  });
+  it('keeps the candidate when the bigger file lacks them', () => {
+    const c = hydrateResult(slim, undefined).candidates[0]!;
+    expect(c).toMatchObject({ number: '13', votes: 7, ballotName: '13', runningMates: [] });
   });
 });

@@ -4,7 +4,7 @@ import type { SearchHitDTO } from '@eleicoes/election-core';
 import { DOMESTIC_STATES } from '@eleicoes/election-core';
 import { useRouter } from 'next/navigation';
 import { type ComponentType, type SVGProps, useEffect, useId, useRef, useState } from 'react';
-import { API_URL } from '@/lib/api';
+import { photoUrl } from '@/lib/api';
 import { useSearch } from '@/lib/queries';
 import { candidatePath } from '@/lib/rounds';
 import { IconClose, IconFlag, IconOverview, IconPerson, IconPin, IconSearch, IconStates } from './icons';
@@ -285,7 +285,7 @@ function HitIcon({ hit }: { hit: SearchHitDTO }) {
       {hit.photo && !failed && (
         // biome-ignore lint/performance/noImgElement: static export, no image optimisation server
         <img
-          src={`${API_URL}/api/elections/${round.slug}/photos/${hit.photo}`}
+          src={photoUrl(round.slug, hit.photo)}
           alt=""
           loading="lazy"
           decoding="async"

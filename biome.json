@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/drizzle/meta", "!**/*.gen.ts", "!fixtures/**/*.json"]
+    "includes": ["**", "!**/drizzle/meta", "!**/*.gen.ts", "!fixtures/**/*.json", "!apps/web/public/data"]
   },
   "formatter": {
     "indentStyle": "space",

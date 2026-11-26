@@ -5,6 +5,13 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000
 /** Server components may reach the API through an internal address (Docker network). */
 const SERVER_API_URL = process.env.API_URL ?? API_URL;
 
+/** A candidate's official photo: from the API, or from the static archive between elections. */
+export function photoUrl(round: string, key: string) {
+  return ARCHIVE
+    ? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/data/photos/${round}/${key}.jpg`
+    : `${API_URL}/api/elections/${round}/photos/${key}`;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,

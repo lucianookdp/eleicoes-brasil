@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import type { ApiError } from '@/lib/api';
-import { API_URL } from '@/lib/api';
+import { photoUrl } from '@/lib/api';
 import { displayName, fmtCompact, fmtInt, fmtPct, fmtPp, fmtSigned, initials, shownTime } from '@/lib/format';
 import { useResult } from '@/lib/queries';
 import { candidatePath } from '@/lib/rounds';
@@ -109,7 +109,7 @@ function Avatar({
       {photo && !failed && (
         // biome-ignore lint/performance/noImgElement: static export, no image optimisation server
         <img
-          src={`${API_URL}/api/elections/${round.slug}/photos/${c.key}`}
+          src={photoUrl(round.slug, c.key)}
           alt=""
           loading="lazy"
           decoding="async"
@@ -340,9 +340,7 @@ export function FacePhoto({
   priority?: boolean;
 }) {
   const { round } = useRound();
-  const sources = [...new Set([round.slug, fallbackRound])].map(
-    (slug) => `${API_URL}/api/elections/${slug}/photos/${c.key}`,
-  );
+  const sources = [...new Set([round.slug, fallbackRound])].map((slug) => photoUrl(slug, c.key));
   const [i, setI] = useState(0);
   return (
     <span

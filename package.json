@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "turbo run dev --parallel",
     "dev:demo": "node scripts/dev-demo.mjs",
+    "snapshot:archive": "node scripts/snapshot-archive.ts",
     "build": "turbo run build",
     "lint": "biome check .",
     "format": "biome check --write .",
