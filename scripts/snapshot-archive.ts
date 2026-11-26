@@ -218,16 +218,21 @@ async function snapshotRound(id: string) {
     if (!city) return;
     city.results = city.results
       .filter((r) => r.office.kind === 'majoritarian')
-      .map((r) => ({
-        ...r,
-        provenance: null,
-        candidates: r.candidates.map(
-          (c) =>
-            Object.fromEntries(
-              CITY_FIELDS.map((k) => [k, (c as unknown as Record<string, unknown>)[k]]),
-            ) as unknown as Candidate,
-        ),
-      }));
+      // Offices elected by the city itself have no state file to take names from: kept whole.
+      .map((r) =>
+        r.office.scope === 'city'
+          ? r
+          : {
+              ...r,
+              provenance: null,
+              candidates: r.candidates.map(
+                (c) =>
+                  Object.fromEntries(
+                    CITY_FIELDS.map((k) => [k, (c as unknown as Record<string, unknown>)[k]]),
+                  ) as unknown as Candidate,
+              ),
+            },
+      );
     await put(path, city);
   });
 

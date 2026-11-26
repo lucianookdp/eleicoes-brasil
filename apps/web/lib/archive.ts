@@ -106,6 +106,16 @@ export function hydrateResult(slim: ResultDTO, base: ResultDTO | undefined): Res
   };
 }
 
+/**
+ * The file a slimmed city result takes names and party from; null for offices elected by the city
+ * itself (Fernando de Noronha's council), which the city file keeps whole.
+ */
+export function cityBaseFile(id: string, office: ResultDTO['office'], uf: string): string | null {
+  if (office.scope === 'city') return null;
+  const area = office.scope === 'country' ? 'br' : uf.toLowerCase();
+  return `${id}/results/${area}/${office.slug}.json`;
+}
+
 const files = new Map<string, Promise<unknown>>();
 const cities = new Map<string, Promise<CityDetailDTO>>();
 
@@ -116,10 +126,9 @@ function loadCity(id: string, file: string): Promise<CityDetailDTO> {
     p = (load(file) as Promise<CityDetailDTO>).then(async (city) => {
       const results = await Promise.all(
         city.results.map(async (r) => {
-          const area = r.office.scope === 'country' ? 'br' : city.uf.toLowerCase();
-          const base = (await load(`${id}/results/${area}/${r.office.slug}.json`).catch(() => undefined)) as
-            | ResultDTO
-            | undefined;
+          const baseFile = cityBaseFile(id, r.office, city.uf);
+          if (!baseFile) return r;
+          const base = (await load(baseFile).catch(() => undefined)) as ResultDTO | undefined;
           return hydrateResult(r, base);
         }),
       );

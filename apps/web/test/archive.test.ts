@@ -1,6 +1,6 @@
 import type { CityRowDTO, ResultDTO, SearchHitDTO } from '@eleicoes/election-core';
 import { describe, expect, it } from 'vitest';
-import { archiveFile, hydrateResult, normalize, pageCities, searchIndex } from '../lib/archive';
+import { archiveFile, cityBaseFile, hydrateResult, normalize, pageCities, searchIndex } from '../lib/archive';
 
 describe('archiveFile (API path → static file)', () => {
   const cases: [string, string | null][] = [
@@ -179,4 +179,18 @@ describe('pageCities: leader filter and turnout sort', () => {
   it('sorts by votes cast', () => {
     expect(pageCities(list, { sort: 'turnout', page: 1 }).items.map((c) => c.code)).toEqual(['2', '3', '1']);
   });
+});
+
+describe('cityBaseFile (where a city result takes its names from)', () => {
+  const office = (scope: string, slug = 'x') => ({ slug, scope }) as ResultDTO['office'];
+  it('country offices use the Brazil file', () =>
+    expect(cityBaseFile('2026-1', office('country', 'presidente'), 'SP')).toBe(
+      '2026-1/results/br/presidente.json',
+    ));
+  it('state offices use the state file', () =>
+    expect(cityBaseFile('2026-1', office('state', 'governador'), 'SP')).toBe(
+      '2026-1/results/sp/governador.json',
+    ));
+  it('city offices are kept whole in the city file', () =>
+    expect(cityBaseFile('2026-1', office('city', 'conselheiro-distrital'), 'PE')).toBeNull());
 });
