@@ -57,12 +57,15 @@ export function searchIndex(index: SearchHitDTO[], q: string): SearchHitDTO[] {
 /** A state's city list (the whole list is one file), filtered, sorted and paged like the API. */
 export function pageCities(
   rows: CityRowDTO[],
-  opts: { q?: string; sort: string; page: number; pageSize?: number },
+  opts: { q?: string; sort: string; page: number; pageSize?: number; leader?: string },
 ): Paginated<CityRowDTO> {
   const pageSize = opts.pageSize ?? 30;
   const key = opts.q ? normalize(opts.q) : '';
   let list = rows;
+  if (opts.leader) list = list.filter((c) => c.leader?.number === opts.leader);
   if (opts.sort === 'name') list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  if (opts.sort === 'turnout')
+    list = [...list].sort((a, b) => (b.progress?.turnout ?? 0) - (a.progress?.turnout ?? 0));
   if (key) {
     const named = list.map((c) => ({ c, name: normalize(c.name) })).filter((x) => x.name.includes(key));
     list = [
@@ -166,6 +169,7 @@ export async function archiveFetch<T>(path: string): Promise<T> {
       sort: q.get('sort') ?? 'default',
       page: Number(q.get('page')) || 1,
       pageSize: Number(q.get('pageSize')) || undefined,
+      leader: q.get('leader') ?? undefined,
     }) as T;
   }
   if (pathname.endsWith('/events')) {

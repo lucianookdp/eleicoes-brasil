@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { ARCHIVE } from './archive';
 
 /**
  * Polymarket (a prediction market) on Brazil's 2026 presidential election. Read straight from its
@@ -157,6 +158,8 @@ const STATE_SLUGS: Record<string, string> = {
 export function usePolymarket() {
   return useQuery({
     queryKey: ['polymarket', 'brazil-2026'],
+    // The static archive asks nothing outside the site.
+    enabled: !ARCHIVE,
     // Live, like the count: every 15 s while the page is open (paused in a background tab). It is
     // the reader's browser asking Polymarket, so none of it reaches our API, database or the TSE.
     staleTime: 10_000,

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { countVisit } from '@/lib/api';
+import { ARCHIVE } from '@/lib/archive';
 import { colorOf, shortName, usePolymarket } from '@/lib/polymarket';
 import { useOverview } from '@/lib/queries';
 import { RealtimeProvider, useRealtime } from '@/lib/realtime';
@@ -382,7 +383,11 @@ function PolymarketCard({ onPick }: { onPick: () => void }) {
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-[15.5px] font-semibold leading-tight">
           Polymarket
-          {down ? (
+          {ARCHIVE ? (
+            <span className="rounded bg-surface-2 px-1.5 py-px text-[10.5px] font-semibold uppercase tracking-wide text-muted">
+              em manutenção
+            </span>
+          ) : down ? (
             <span className="rounded bg-warn/15 px-1.5 py-px text-[10.5px] font-semibold uppercase tracking-wide text-warn">
               {data ? 'sem atualização' : 'fora do ar'}
             </span>

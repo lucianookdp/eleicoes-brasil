@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import './globals.css';
+import { ARCHIVE } from '@/lib/archive';
 import { Providers } from './providers';
 
 // Fonts ship with the site (Fontsource packages of the same Google fonts): builds and first paint
@@ -116,12 +117,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <meta httpEquiv="Content-Security-Policy" content={csp} />
         {/* Every number comes from the API: open that connection (DNS, TLS) right away. */}
-        <link rel="preconnect" href={api} crossOrigin="anonymous" />
+        {!ARCHIVE && <link rel="preconnect" href={api} crossOrigin="anonymous" />}
         <meta name="referrer" content="strict-origin-when-cross-origin" />
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static theme bootstrap, no user input */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static first-data bootstrap, built from constants */}
-        <script dangerouslySetInnerHTML={{ __html: earlyScript }} />
+        {!ARCHIVE && <script dangerouslySetInnerHTML={{ __html: earlyScript }} />}
       </head>
       <body>
         {/* The same, as structured data (JSON-LD): the site and its author. Not executed. */}

@@ -2,8 +2,10 @@
 
 import { formatClock } from '@eleicoes/election-core';
 import { useEffect, useRef, useState } from 'react';
+import { Maintenance } from '@/components/maintenance';
 import { OddsSplit, PolymarketDown, PriceChart } from '@/components/polymarket-chart';
 import { Skeleton } from '@/components/ui';
+import { ARCHIVE } from '@/lib/archive';
 import { fmtCompact } from '@/lib/format';
 import {
   colorOf,
@@ -56,7 +58,11 @@ const STATE_NAMES: Record<string, string> = {
  * prices, volume), on its own clearly labelled page away from the official count. Read live from
  * Polymarket in the reader's browser. Prices are shown, never offered: there is nothing to click.
  */
-export default function PolymarketPage() {
+export default function Page() {
+  return ARCHIVE ? <Maintenance /> : <PolymarketPage />;
+}
+
+function PolymarketPage() {
   const { data, error, refetch, isRefetchError } = usePolymarket();
   return (
     <div className="max-w-4xl pb-8 pt-3 lg:max-w-none">

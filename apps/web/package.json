@@ -9,7 +9,8 @@
     "start": "serve out -l 3000",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --passWithNoTests",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:archive": "playwright test -c playwright.archive.config.ts"
   },
   "dependencies": {
     "@eleicoes/election-core": "workspace:*",

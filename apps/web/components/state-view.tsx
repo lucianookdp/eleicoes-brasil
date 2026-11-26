@@ -5,6 +5,7 @@ import { formatClock, hasValidVotes } from '@eleicoes/election-core';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { sameName, votingSchedule } from '@/lib/abroad';
+import { ARCHIVE } from '@/lib/archive';
 import { displayName, fmtCompact, fmtInt, fmtPct, fmtPp } from '@/lib/format';
 import { useAbroadCities, useCities, useOverview, useResult, useSeries, useStateDetail } from '@/lib/queries';
 import { candidatePath } from '@/lib/rounds';
@@ -119,6 +120,8 @@ const CITY_SORTS = [
   { value: 'turnout', label: 'Mais votos' },
   { value: 'updated', label: 'Atualizados agora' },
 ];
+/** What the static archive can sort by (the rest needed the API; the count is over anyway). */
+const ARCHIVE_SORTS = ['default', 'name', 'turnout'];
 
 function Cities({ uf, total, abroad }: { uf: string; total: number; abroad: boolean }) {
   const { round, href } = useRound();
@@ -214,12 +217,12 @@ function Cities({ uf, total, abroad }: { uf: string; total: number; abroad: bool
             onChange={(e) => setSort(e.target.value)}
             className="h-11 min-w-0 max-w-full truncate rounded-xl border border-line bg-surface px-2 text-[14px] text-ink"
           >
-            {CITY_SORTS.map((s) => (
+            {(ARCHIVE ? CITY_SORTS.filter((s) => ARCHIVE_SORTS.includes(s.value)) : CITY_SORTS).map((s) => (
               <option key={s.value} value={s.value}>
                 {s.label}
               </option>
             ))}
-            {candidates.length > 0 && (
+            {!ARCHIVE && candidates.length > 0 && (
               <optgroup label={`Por candidato (${headline?.office.name.toLowerCase()})`}>
                 {candidates.map((c) => (
                   <option key={c.number} value={`candidate:${c.number}`}>

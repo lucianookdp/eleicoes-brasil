@@ -4,9 +4,11 @@ import type { CandidateAreasDTO } from '@eleicoes/election-core';
 import { hasValidVotes } from '@eleicoes/election-core';
 import Link from 'next/link';
 import { useState } from 'react';
+import { ARCHIVE } from '@/lib/archive';
 import { displayName, fmtInt, fmtPct } from '@/lib/format';
 import { useCandidate, useCandidateAreas } from '@/lib/queries';
 import { candidatePath } from '@/lib/rounds';
+import { Maintenance } from './maintenance';
 import { FacePhoto, Provenance, StatusPill } from './results';
 import { useRound } from './shell';
 import { Breadcrumbs, EmptyState, ErrorNotice, Panel, Skeleton, StateFlag } from './ui';
@@ -33,6 +35,8 @@ export function CandidateView({ office, number, uf }: { office: string; number: 
 
   if (!data) {
     if ((error as { status?: number } | null)?.status === 404) {
+      // The archive keeps the pages of the majoritarian candidates and of the elected only.
+      if (ARCHIVE) return <Maintenance />;
       return (
         <EmptyState title="Candidato não encontrado neste turno.">
           <Link href={href()} className="text-info underline">

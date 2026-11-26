@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useId, useState } from 'react';
 import { type Favorite, useFavorites } from '@/lib/favorites';
 import { useRealtime } from '@/lib/realtime';
 import { IconChevron, IconStar } from './icons';
+import { Maintenance } from './maintenance';
 
 export function SectionTitle({
   id,
@@ -102,6 +103,8 @@ export function Skeleton({ className = '' }: { className?: string }) {
 }
 
 export function ErrorNotice({ error, retry }: { error: unknown; retry?: () => void }) {
+  // Something the static archive does not keep: not an error, a part of the site on pause.
+  if (error instanceof Error && error.message === 'archived') return <Maintenance />;
   return (
     <div role="alert" className="rounded-xl border border-bad/40 bg-bad-soft px-4 py-3 text-[14px]">
       <p className="font-medium text-bad" title={error instanceof Error ? error.message : undefined}>

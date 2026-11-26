@@ -4,6 +4,7 @@ import type { RealtimeEvent } from '@eleicoes/election-core';
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { API_URL, setDataVersion } from './api';
+import { ARCHIVE } from './archive';
 
 export type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'offline';
 
@@ -23,12 +24,14 @@ const Ctx = createContext<RealtimeValue>({ connection: 'connecting', lastEventAt
  */
 export function RealtimeProvider({ roundSlug, children }: { roundSlug: string; children: ReactNode }) {
   const client = useQueryClient();
-  const [connection, setConnection] = useState<ConnectionState>('connecting');
+  // The archive never changes: no stream, and never "Sem conexão".
+  const [connection, setConnection] = useState<ConnectionState>(ARCHIVE ? 'live' : 'connecting');
   const [lastEventAt, setLastEventAt] = useState<number | null>(null);
   const [recent, setRecent] = useState<Map<string, number>>(new Map());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (ARCHIVE) return;
     let source: EventSource | null = null;
     let reopen: ReturnType<typeof setTimeout> | null = null;
     let failures = 0;

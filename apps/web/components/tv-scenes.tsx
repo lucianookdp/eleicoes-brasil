@@ -8,6 +8,7 @@ import {
   type StateRowDTO,
 } from '@eleicoes/election-core';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ARCHIVE } from '@/lib/archive';
 import { displayName, fmtCompact, fmtPct } from '@/lib/format';
 import { usePolymarket } from '@/lib/polymarket';
 import { useOfficeStates } from '@/lib/queries';
@@ -65,7 +66,9 @@ const PICK_KEY = 'eleicoes:telao-cenas';
 
 /** The scenes of this round. */
 export const catalogFor = (round: number) =>
-  CATALOG.filter((c) => (c.rounds as readonly number[]).includes(round));
+  CATALOG.filter(
+    (c) => (c.rounds as readonly number[]).includes(round) && !(ARCHIVE && c.id === 'polymarket'),
+  );
 
 /** The reader's pick for each round, kept in this browser only (a TV set up once stays as it was). */
 export function useSceneChoice(round: number) {

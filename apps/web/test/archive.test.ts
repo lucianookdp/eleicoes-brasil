@@ -109,7 +109,7 @@ describe('pageCities', () => {
     expect(r.total).toBe(1);
   });
   it('treats other sorts as the default', () => {
-    expect(pageCities(rows, { sort: 'turnout', page: 1 }).items[0]?.code).toBe('0');
+    expect(pageCities(rows, { sort: 'updated', page: 1 }).items[0]?.code).toBe('0');
   });
 });
 
@@ -161,5 +161,22 @@ describe('hydrateResult (city files keep only the votes)', () => {
   it('keeps the candidate when the bigger file lacks them', () => {
     const c = hydrateResult(slim, undefined).candidates[0]!;
     expect(c).toMatchObject({ number: '13', votes: 7, ballotName: '13', runningMates: [] });
+  });
+});
+
+describe('pageCities: leader filter and turnout sort', () => {
+  const list = [
+    { code: '1', name: 'A', leader: { number: '13' }, progress: { turnout: 10 } },
+    { code: '2', name: 'B', leader: { number: '22' }, progress: { turnout: 30 } },
+    { code: '3', name: 'C', leader: { number: '13' }, progress: { turnout: 20 } },
+  ] as unknown as CityRowDTO[];
+  it('keeps only the cities the candidate won', () => {
+    expect(pageCities(list, { sort: 'default', page: 1, leader: '13' }).items.map((c) => c.code)).toEqual([
+      '1',
+      '3',
+    ]);
+  });
+  it('sorts by votes cast', () => {
+    expect(pageCities(list, { sort: 'turnout', page: 1 }).items.map((c) => c.code)).toEqual(['2', '3', '1']);
   });
 });
