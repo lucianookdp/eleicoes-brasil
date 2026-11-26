@@ -1,3 +1,5 @@
+import { ARCHIVE, archiveFetch } from './archive';
+
 /** Browser → our API. Never the TSE. */
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 /** Server components may reach the API through an internal address (Docker network). */
@@ -18,7 +20,7 @@ export class ApiError extends Error {
  */
 let dataVersion: { round: string; v: number } | null = null;
 export function setDataVersion(round: string, v: number) {
-  if (v > 0) dataVersion = { round, v };
+  if (v > 0 && !ARCHIVE) dataVersion = { round, v };
 }
 
 function withVersion(path: string) {
@@ -40,6 +42,7 @@ function takeEarly<T>(path: string): Promise<T> | null {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  if (ARCHIVE) return archiveFetch<T>(path);
   const early = init ? null : takeEarly<T>(path);
   if (early) {
     try {
@@ -75,6 +78,7 @@ export async function serverApi<T>(path: string, revalidate = 5): Promise<T | nu
  * counts it once a day). No cookie and nothing personal; failures are ignored.
  */
 export function countVisit() {
+  if (ARCHIVE) return;
   try {
     let id = localStorage.getItem('eleicoes:visitor');
     if (!id) {
