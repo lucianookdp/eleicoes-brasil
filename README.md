@@ -1,7 +1,7 @@
 # Eleições Brasil
 
 [![CI](https://github.com/lucianookdp/eleicoes-brasil/actions/workflows/ci.yml/badge.svg)](https://github.com/lucianookdp/eleicoes-brasil/actions/workflows/ci.yml)
-[![Todos os direitos reservados](https://img.shields.io/badge/licen%C3%A7a-todos%20os%20direitos%20reservados-lightgrey)](LICENSE)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
 
 **[eleicoes.lucianookdp.dev](https://eleicoes.lucianookdp.dev)** · [Português](#português) · [English](#english)
 
@@ -61,8 +61,7 @@ Dados: TSE. Mapa: Victor Cazanave ([svg-maps](https://github.com/VictorCazanave/
 4.0). Bandeiras e fotos do STF: Wikimedia Commons. Apostas: dados públicos do
 [Polymarket](https://polymarket.com).
 
-Todos os direitos reservados. O código está público apenas para consulta; copiar, reutilizar ou
-publicar exige autorização por escrito. Veja [LICENSE](LICENSE).
+Licença MIT. Veja [LICENSE](LICENSE).
 
 ## English
 
@@ -104,9 +103,8 @@ docker compose up -d postgres
 pnpm dev:demo   # http://localhost:3000, with a fictitious election
 ```
 
-**Licence**
+**License**
 
-All rights reserved. The code is public for reading only; copying, reusing or publishing it
-requires prior written permission. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE).
 
 Feito por / made by [lucianookdp](https://lucianookdp.dev)
